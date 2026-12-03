@@ -1,57 +1,81 @@
 import { calculateAngle3D, KEYPOINT_NAMES } from './poseDetection';
+import { translations } from '../i18n/translations';
 
 /**
  * Egzersize özel form analizi
  * @param {string} exerciseId - Egzersiz ID'si
  * @param {Array} keypoints - Tespit edilen keypoint'ler
+ * @param {string} fitnessLevel
+ * @param {string} language - 'en' | 'tr' (YENİ - varsayılan 'en')
  * @returns {Object} { feedback, speech, type, isCorrect }
  *
  * NOT (kısaltılmış sesli geri bildirim): `feedback` alanı ekranda gösterilen
- * tam açıklama metni - DEĞİŞMEDİ. `speech` alanı ise sadece sesli okuma
- * (speechSynthesis) için eklenen KISA versiyon - kullanıcılardan "İngilizce
- * sesli uyarı çok uzun ve kulak tırmalayıcı" geri bildirimi geldiği için
- * eklendi. WorkoutScreen artık speakFeedback çağrısında `speech` alanını
- * kullanıyor (yoksa `feedback`'e düşüyor). Ekrandaki metinlere dokunulmadı.
+ * tam açıklama metni. `speech` alanı ise sadece sesli okuma (speechSynthesis)
+ * için eklenen KISA versiyon - kullanıcılardan "İngilizce sesli uyarı çok
+ * uzun ve kulak tırmalayıcı" geri bildirimi geldiği için eklendi.
+ * WorkoutScreen artık speakFeedback çağrısında `speech` alanını kullanıyor
+ * (yoksa `feedback`'e düşüyor).
+ *
+ * YENİ (Türkçe dil desteği): Bu dosya bir React bileşeni değil, bu yüzden
+ * useLanguage() hook'unu KULLANAMIYOR. Bunun yerine WorkoutScreen.jsx
+ * (useLanguage()'dan aldığı language'ı) bu fonksiyonlara bir parametre
+ * olarak geçiriyor, ve buradaki msg() yardımcı fonksiyonu translations.js
+ * içindeki `exerciseFeedback` kataloğundan doğrudan okuyor. ANALİZ MANTIĞI
+ * (açı hesaplamaları, eşik değerleri, sakatlanma kontrolleri) HİÇ
+ * DEĞİŞMEDİ - sadece döndürülen metinler artık dile göre seçiliyor.
  */
-export function analyzeExerciseForm(exerciseId, keypoints, fitnessLevel = 'beginner') {
+
+// Katalogdan bir mesaj çiftini (feedback+speech) okuyup type/isCorrect ile
+// birleştiren yardımcı. Türkçe'de eksik bir anahtar varsa İngilizce'ye düşer.
+function msg(category, id, type, isCorrect, language) {
+  const dict =
+    translations[language]?.exerciseFeedback?.[category] ||
+    translations.en.exerciseFeedback[category];
+  const fallbackDict = translations.en.exerciseFeedback[category];
+
+  const feedback = dict?.[`${id}Feedback`] ?? fallbackDict?.[`${id}Feedback`] ?? '';
+  const speech = dict?.[`${id}Speech`] ?? fallbackDict?.[`${id}Speech`] ?? feedback;
+
+  return { feedback, speech, type, isCorrect };
+}
+
+function commonMsg(id, type, isCorrect, language) {
+  const dict = translations[language]?.exerciseFeedback?.common || translations.en.exerciseFeedback.common;
+  const fallbackDict = translations.en.exerciseFeedback.common;
+  const feedback = dict[`${id}Feedback`] ?? fallbackDict[`${id}Feedback`];
+  const speech = dict[`${id}Speech`] ?? fallbackDict[`${id}Speech`];
+  return { feedback, speech, type, isCorrect };
+}
+
+export function analyzeExerciseForm(exerciseId, keypoints, fitnessLevel = 'beginner', language = 'en') {
   const minConfidence = 0.3;
   const validKeypoints = keypoints.filter(kp => kp.score > minConfidence);
 
   if (validKeypoints.length < 10) {
-    return {
-      feedback: 'Your whole body should be visible',
-      speech: 'Stay in frame',
-      type: 'warning',
-      isCorrect: false
-    };
+    return commonMsg('stayInFrame', 'warning', false, language);
   }
 
   switch (exerciseId) {
     case 'plank':
-      return analyzePlankAdvanced(keypoints);
+      return analyzePlankAdvanced(keypoints, language);
     case 'squat':
-      return analyzeSquat(keypoints, fitnessLevel);
+      return analyzeSquat(keypoints, fitnessLevel, language);
     case 'bicep-curl':
-      return analyzeBicepCurl(keypoints, fitnessLevel);
+      return analyzeBicepCurl(keypoints, fitnessLevel, language);
     case 'push-up':
-      return analyzePushUp(keypoints, fitnessLevel);
+      return analyzePushUp(keypoints, fitnessLevel, language);
     case 'lunge':
-      return analyzeLunge(keypoints, fitnessLevel);
+      return analyzeLunge(keypoints, fitnessLevel, language);
     case 'shoulder-press':
-      return analyzeShoulderPress(keypoints, fitnessLevel);
+      return analyzeShoulderPress(keypoints, fitnessLevel, language);
     case 'sit-up':
-      return analyzeSitUp(keypoints, fitnessLevel);
+      return analyzeSitUp(keypoints, fitnessLevel, language);
     case 'glute-bridge':
-      return analyzeGluteBridge(keypoints, fitnessLevel);
+      return analyzeGluteBridge(keypoints, fitnessLevel, language);
     case 'jumping-jack':
-      return analyzeJumpingJack(keypoints, fitnessLevel);
+      return analyzeJumpingJack(keypoints, fitnessLevel, language);
     default:
-      return {
-        feedback: 'Check your form',
-        speech: 'Check your form',
-        type: 'neutral',
-        isCorrect: true
-      };
+      return commonMsg('checkForm', 'neutral', true, language);
   }
 }
 
@@ -95,12 +119,12 @@ function getLevelLeniency(fitnessLevel) {
     default: return 16;
   }
 }
-function analyzePlankAdvanced(keypoints) {
+function analyzePlankAdvanced(keypoints, language) {
   const { shoulder, hip, ankle } = pickSide(keypoints, ['SHOULDER', 'HIP', 'ANKLE']);
   const nose = keypoints[KEYPOINT_NAMES.NOSE];
 
   if (shoulder.score < 0.3 || hip.score < 0.3 || ankle.score < 0.3 || nose.score < 0.3) {
-    return { feedback: 'Your whole body should be visible', speech: 'Stay in frame', type: 'warning', isCorrect: false };
+    return commonMsg('stayInFrame', 'warning', false, language);
   }
 
   const bodyLength = Math.sqrt(
@@ -125,75 +149,40 @@ function analyzePlankAdvanced(keypoints) {
   const ANGLE_THRESHOLD = 30;
 
   if (hipDeviation > HIP_THRESHOLD && hip.y < shoulder.y - 20) {
-    return {
-      feedback: 'Your hips are too high! Engage your core and lower your hips',
-      speech: 'Lower your hips',
-      type: 'error',
-      isCorrect: false
-    };
+    return msg('plank', 'hipsHigh', 'error', false, language);
   }
 
   if (hipDeviation > HIP_THRESHOLD && hip.y > shoulder.y + 20) {
-    return {
-      feedback: 'Your back is too low! Tighten your core and lift your hips',
-      speech: 'Lift your hips',
-      type: 'error',
-      isCorrect: false
-    };
+    return msg('plank', 'hipsLow', 'error', false, language);
   }
 
   if (headHeightDiff < -HEAD_UP_THRESHOLD) {
-    return {
-      feedback: 'Your neck is too tense! Lower your head, keep your neck neutral',
-      speech: 'Relax your neck',
-      type: 'error',
-      isCorrect: false
-    };
+    return msg('plank', 'neckTense', 'error', false, language);
   }
 
   if (headHeightDiff > HEAD_DOWN_THRESHOLD) {
-    return {
-      feedback: 'Your head is too low! Lift it a bit, keep your spine straight',
-      speech: 'Lift your head',
-      type: 'warning',
-      isCorrect: false
-    };
+    return msg('plank', 'headLow', 'warning', false, language);
   }
 
   if (Math.abs(180 - bodyAngle) > ANGLE_THRESHOLD) {
-    return {
-      feedback: 'Get into the plank position! Keep your body straight from head to heels',
-      speech: 'Straighten your body',
-      type: 'warning',
-      isCorrect: false
-    };
+    return msg('plank', 'getIntoPosition', 'warning', false, language);
   }
 
   if (hipDeviation > HIP_THRESHOLD * 0.7) {
-    return {
-      feedback: 'Your hips are slightly deviated! Keep your body straight',
-      speech: 'Straighten your hips',
-      type: 'warning',
-      isCorrect: false
-    };
+    return msg('plank', 'hipsDeviated', 'warning', false, language);
   }
 
-  return {
-    feedback: 'Great plank form! Keep it up!',
-    speech: 'Great form!',
-    type: 'good',
-    isCorrect: true
-  };
+  return msg('plank', 'great', 'good', true, language);
 }
 
 /**
  * Squat analizi
  */
-function analyzeSquat(keypoints, fitnessLevel) {
+function analyzeSquat(keypoints, fitnessLevel, language) {
   const { hip, knee, ankle, shoulder } = pickSide(keypoints, ['HIP', 'KNEE', 'ANKLE', 'SHOULDER']);
 
   if (hip.score < 0.3 || knee.score < 0.3 || ankle.score < 0.3) {
-    return { feedback: 'Your whole body should be visible', speech: 'Stay in frame', type: 'warning', isCorrect: false };
+    return commonMsg('stayInFrame', 'warning', false, language);
   }
 
   const kneeAngle = calculateAngle3D(hip, knee, ankle);
@@ -209,7 +198,7 @@ function analyzeSquat(keypoints, fitnessLevel) {
   const kneeOverToe = (knee.x - ankle.x) > shinLength * 0.35;
 
   if (kneeOverToe) {
-    return { feedback: 'Knees are going over the toes', speech: 'Knees past your toes', type: 'error', isCorrect: false };
+    return msg('squat', 'kneeOverToe', 'error', false, language);
   }
 
   // "İyi squat" derinlik aralığı, profesyonel hedef olan 90 derece etrafında
@@ -220,27 +209,27 @@ function analyzeSquat(keypoints, fitnessLevel) {
 
   if (kneeAngle >= goodMin && kneeAngle <= goodMax) {
     if (backAngle > 150) {
-      return { feedback: 'Great squat! Knees and back are perfect', speech: 'Great squat!', type: 'good', isCorrect: true };
+      return msg('squat', 'great', 'good', true, language);
     } else {
-      return { feedback: 'Keep your back straight', speech: 'Straighten your back', type: 'warning', isCorrect: false };
+      return msg('squat', 'keepBackStraight', 'warning', false, language);
     }
   } else if (kneeAngle > goodMax && kneeAngle < 140) {
-    return { feedback: 'Go deeper (90 degrees)', speech: 'Go deeper', type: 'warning', isCorrect: false };
+    return msg('squat', 'goDeeper', 'warning', false, language);
   } else if (kneeAngle >= 140) {
-    return { feedback: 'Get into the squat position', speech: 'Get ready to squat', type: 'neutral', isCorrect: false };
+    return msg('squat', 'getIntoPosition', 'neutral', false, language);
   } else {
-    return { feedback: 'You are too deep! Be careful with your knees', speech: 'Careful, too deep', type: 'warning', isCorrect: false };
+    return msg('squat', 'tooDeep', 'warning', false, language);
   }
 }
 
 /**
  * Bicep Curl analizi
  */
-function analyzeBicepCurl(keypoints, fitnessLevel) {
+function analyzeBicepCurl(keypoints, fitnessLevel, language) {
   const { shoulder, elbow, wrist } = pickSide(keypoints, ['SHOULDER', 'ELBOW', 'WRIST']);
 
   if (shoulder.score < 0.25 || elbow.score < 0.25 || wrist.score < 0.25) {
-    return { feedback: 'Your whole arm should be visible', speech: 'Show your arm', type: 'warning', isCorrect: false };
+    return commonMsg('showArm', 'warning', false, language);
   }
 
   const elbowAngle = calculateAngle3D(shoulder, elbow, wrist);
@@ -254,33 +243,33 @@ function analyzeBicepCurl(keypoints, fitnessLevel) {
   const elbowStable = Math.abs(elbow.x - shoulder.x) < upperArmLength * 0.6;
 
   if (!elbowStable) {
-    return { feedback: 'Your elbow is moving back! Keep it stable', speech: 'Keep your elbow still', type: 'error', isCorrect: false };
+    return msg('bicepCurl', 'elbowMoving', 'error', false, language);
   }
 
   // Tam kıvrım hedefi <45 derece - yeni başlayanlar için pay tanınıyor
   const fullCurlThreshold = 45 + leniency;
 
   if (elbowAngle < fullCurlThreshold) {
-    return { feedback: 'Great curl! Keep it up', speech: 'Great curl!', type: 'good', isCorrect: true };
+    return msg('bicepCurl', 'great', 'good', true, language);
   } else if (elbowAngle > 150) {
-    return { feedback: 'Good! Now lift it up', speech: 'Now curl up', type: 'good', isCorrect: true };
+    return msg('bicepCurl', 'nowLiftUp', 'good', true, language);
   } else if (elbowAngle >= fullCurlThreshold && elbowAngle <= 90) {
-    return { feedback: 'Keep going, squeeze the muscles', speech: 'Keep curling', type: 'neutral', isCorrect: true };
+    return msg('bicepCurl', 'keepGoing', 'neutral', true, language);
   } else {
-    return { feedback: 'Slowly lower it down', speech: 'Lower slowly', type: 'neutral', isCorrect: true };
+    return msg('bicepCurl', 'lowerSlowly', 'neutral', true, language);
   }
 }
 
 /**
  * Push-up analizi
  */
-function analyzePushUp(keypoints, fitnessLevel) {
+function analyzePushUp(keypoints, fitnessLevel, language) {
   const { shoulder, elbow, wrist, hip, ankle } = pickSide(
     keypoints, ['SHOULDER', 'ELBOW', 'WRIST', 'HIP', 'ANKLE']
   );
 
   if (shoulder.score < 0.25 || elbow.score < 0.25 || wrist.score < 0.25 || hip.score < 0.25 || ankle.score < 0.25) {
-    return { feedback: 'Your whole body should be visible', speech: 'Stay in frame', type: 'warning', isCorrect: false };
+    return commonMsg('stayInFrame', 'warning', false, language);
   }
 
   const elbowAngle = calculateAngle3D(shoulder, elbow, wrist);
@@ -289,34 +278,29 @@ function analyzePushUp(keypoints, fitnessLevel) {
 
   // Vücut hattının düz olması sakatlanmayı önleyen bir kontrol - herkes için sabit.
   if (Math.abs(180 - bodyAngle) > 20) {
-    return {
-      feedback: "Keep your body in a straight line, don't let your hips sag or pike up",
-      speech: 'Keep your body straight',
-      type: 'error',
-      isCorrect: false
-    };
+    return msg('pushUp', 'bodyLine', 'error', false, language);
   }
 
   // Tam derinlik hedefi <=90 derece - yeni başlayanlar için pay tanınıyor
   const depthThreshold = 90 + leniency;
 
   if (elbowAngle <= depthThreshold) {
-    return { feedback: 'Great depth! Now push back up', speech: 'Great depth!', type: 'good', isCorrect: true };
+    return msg('pushUp', 'greatDepth', 'good', true, language);
   } else if (elbowAngle > 150) {
-    return { feedback: 'Good extension! Lower back down with control', speech: 'Lower with control', type: 'good', isCorrect: true };
+    return msg('pushUp', 'goodExtension', 'good', true, language);
   } else {
-    return { feedback: 'Keep going, control the movement', speech: 'Keep going', type: 'neutral', isCorrect: true };
+    return msg('pushUp', 'keepGoing', 'neutral', true, language);
   }
 }
 
 /**
  * Lunge analizi
  */
-function analyzeLunge(keypoints, fitnessLevel) {
+function analyzeLunge(keypoints, fitnessLevel, language) {
   const { hip, knee, ankle, shoulder } = pickSide(keypoints, ['HIP', 'KNEE', 'ANKLE', 'SHOULDER']);
 
   if (hip.score < 0.3 || knee.score < 0.3 || ankle.score < 0.3) {
-    return { feedback: 'Your whole body should be visible', speech: 'Stay in frame', type: 'warning', isCorrect: false };
+    return commonMsg('stayInFrame', 'warning', false, language);
   }
 
   const kneeAngle = calculateAngle3D(hip, knee, ankle);
@@ -330,7 +314,7 @@ function analyzeLunge(keypoints, fitnessLevel) {
   const kneeOverToe = (knee.x - ankle.x) > shinLength * 0.4;
 
   if (kneeOverToe) {
-    return { feedback: 'Your front knee is going past your toes', speech: 'Knee past your toes', type: 'error', isCorrect: false };
+    return msg('lunge', 'kneeOverToe', 'error', false, language);
   }
 
   const goodMin = 80 - leniency * 0.5;
@@ -338,27 +322,27 @@ function analyzeLunge(keypoints, fitnessLevel) {
 
   if (kneeAngle >= goodMin && kneeAngle <= goodMax) {
     if (torsoAngle > 150) {
-      return { feedback: 'Great lunge! Nice depth and upright torso', speech: 'Great lunge!', type: 'good', isCorrect: true };
+      return msg('lunge', 'great', 'good', true, language);
     } else {
-      return { feedback: 'Keep your torso upright', speech: 'Stay upright', type: 'warning', isCorrect: false };
+      return msg('lunge', 'stayUpright', 'warning', false, language);
     }
   } else if (kneeAngle > goodMax && kneeAngle < 140) {
-    return { feedback: 'Lower down a bit more (aim for 90 degrees)', speech: 'Lower a bit more', type: 'warning', isCorrect: false };
+    return msg('lunge', 'lowerMore', 'warning', false, language);
   } else if (kneeAngle >= 140) {
-    return { feedback: 'Get into the lunge position', speech: 'Get ready to lunge', type: 'neutral', isCorrect: false };
+    return msg('lunge', 'getIntoPosition', 'neutral', false, language);
   } else {
-    return { feedback: "You're too deep! Ease up slightly", speech: 'Ease up a bit', type: 'warning', isCorrect: false };
+    return msg('lunge', 'tooDeep', 'warning', false, language);
   }
 }
 
 /**
  * Shoulder Press analizi
  */
-function analyzeShoulderPress(keypoints, fitnessLevel) {
+function analyzeShoulderPress(keypoints, fitnessLevel, language) {
   const { shoulder, elbow, wrist } = pickSide(keypoints, ['SHOULDER', 'ELBOW', 'WRIST']);
 
   if (shoulder.score < 0.25 || elbow.score < 0.25 || wrist.score < 0.25) {
-    return { feedback: 'Your whole arm should be visible', speech: 'Show your arm', type: 'warning', isCorrect: false };
+    return commonMsg('showArm', 'warning', false, language);
   }
 
   const elbowAngle = calculateAngle3D(shoulder, elbow, wrist);
@@ -371,25 +355,25 @@ function analyzeShoulderPress(keypoints, fitnessLevel) {
 
   if (elbowAngle > fullExtensionThreshold) {
     if (isOverhead) {
-      return { feedback: 'Great! Fully extended overhead', speech: 'Great extension!', type: 'good', isCorrect: true };
+      return msg('shoulderPress', 'greatOverhead', 'good', true, language);
     } else {
-      return { feedback: 'Press the weight fully overhead, arms straight above your shoulders', speech: 'Press fully overhead', type: 'warning', isCorrect: false };
+      return msg('shoulderPress', 'fullyOverhead', 'warning', false, language);
     }
   } else if (elbowAngle >= 90) {
-    return { feedback: 'Pressing up, keep going', speech: 'Keep pressing', type: 'neutral', isCorrect: true };
+    return msg('shoulderPress', 'keepPressing', 'neutral', true, language);
   } else {
-    return { feedback: 'Start position - elbows at shoulder height', speech: 'Get ready', type: 'neutral', isCorrect: true };
+    return msg('shoulderPress', 'startPosition', 'neutral', true, language);
   }
 }
 
 /**
  * Sit-up analizi
  */
-function analyzeSitUp(keypoints, fitnessLevel) {
+function analyzeSitUp(keypoints, fitnessLevel, language) {
   const { shoulder, hip, knee } = pickSide(keypoints, ['SHOULDER', 'HIP', 'KNEE']);
 
   if (shoulder.score < 0.25 || hip.score < 0.25 || knee.score < 0.25) {
-    return { feedback: 'Your whole body should be visible', speech: 'Stay in frame', type: 'warning', isCorrect: false };
+    return commonMsg('stayInFrame', 'warning', false, language);
   }
 
   const angle = calculateAngle3D(shoulder, hip, knee);
@@ -400,22 +384,22 @@ function analyzeSitUp(keypoints, fitnessLevel) {
   const goodThreshold = 100 + leniency;
 
   if (angle < goodThreshold) {
-    return { feedback: 'Great crunch! Now lower back down with control', speech: 'Great crunch!', type: 'good', isCorrect: true };
+    return msg('sitUp', 'greatCrunch', 'good', true, language);
   } else if (angle < 150) {
-    return { feedback: 'Keep curling up', speech: 'Keep curling up', type: 'neutral', isCorrect: true };
+    return msg('sitUp', 'keepCurling', 'neutral', true, language);
   } else {
-    return { feedback: 'Curl up using your abs, not your neck', speech: 'Use your abs', type: 'neutral', isCorrect: true };
+    return msg('sitUp', 'useAbs', 'neutral', true, language);
   }
 }
 
 /**
  * Glute Bridge analizi
  */
-function analyzeGluteBridge(keypoints, fitnessLevel) {
+function analyzeGluteBridge(keypoints, fitnessLevel, language) {
   const { shoulder, hip, knee } = pickSide(keypoints, ['SHOULDER', 'HIP', 'KNEE']);
 
   if (shoulder.score < 0.25 || hip.score < 0.25 || knee.score < 0.25) {
-    return { feedback: 'Your whole body should be visible', speech: 'Stay in frame', type: 'warning', isCorrect: false };
+    return commonMsg('stayInFrame', 'warning', false, language);
   }
 
   const angle = calculateAngle3D(shoulder, hip, knee);
@@ -426,11 +410,11 @@ function analyzeGluteBridge(keypoints, fitnessLevel) {
   const midThreshold = 130 - leniency * 0.5;
 
   if (angle > goodThreshold) {
-    return { feedback: 'Great bridge! Squeeze your glutes at the top', speech: 'Great bridge!', type: 'good', isCorrect: true };
+    return msg('gluteBridge', 'great', 'good', true, language);
   } else if (angle > midThreshold) {
-    return { feedback: 'Lift your hips a bit higher', speech: 'Lift a bit higher', type: 'neutral', isCorrect: true };
+    return msg('gluteBridge', 'liftHigher', 'neutral', true, language);
   } else {
-    return { feedback: 'Push through your heels and lift your hips', speech: 'Push through your heels', type: 'neutral', isCorrect: true };
+    return msg('gluteBridge', 'pushThroughHeels', 'neutral', true, language);
   }
 }
 
@@ -439,7 +423,7 @@ function analyzeGluteBridge(keypoints, fitnessLevel) {
  * Tek taraf yeterli olmadığı için (kollar ve bacaklar simetrik hareket eder)
  * pickSide kullanmıyoruz, her iki tarafı birden okuyoruz.
  */
-function analyzeJumpingJack(keypoints, fitnessLevel) {
+function analyzeJumpingJack(keypoints, fitnessLevel, language) {
   const leftWrist = keypoints[KEYPOINT_NAMES.LEFT_WRIST];
   const rightWrist = keypoints[KEYPOINT_NAMES.RIGHT_WRIST];
   const leftShoulder = keypoints[KEYPOINT_NAMES.LEFT_SHOULDER];
@@ -455,7 +439,7 @@ function analyzeJumpingJack(keypoints, fitnessLevel) {
   );
 
   if (minScore < 0.25) {
-    return { feedback: 'Your whole body should be visible', speech: 'Stay in frame', type: 'warning', isCorrect: false };
+    return commonMsg('stayInFrame', 'warning', false, language);
   }
 
   const { armsUp, legsApart } = getJumpingJackPose(
@@ -463,11 +447,11 @@ function analyzeJumpingJack(keypoints, fitnessLevel) {
   );
 
   if (armsUp && legsApart) {
-    return { feedback: 'Great! Arms up, legs apart', speech: 'Great!', type: 'good', isCorrect: true };
+    return msg('jumpingJack', 'great', 'good', true, language);
   } else if (!armsUp && !legsApart) {
-    return { feedback: 'Ready position', speech: 'Ready position', type: 'neutral', isCorrect: true };
+    return msg('jumpingJack', 'ready', 'neutral', true, language);
   } else {
-    return { feedback: 'Fully raise your arms overhead and spread your legs together with the jump', speech: 'Arms up, legs apart', type: 'warning', isCorrect: false };
+    return msg('jumpingJack', 'raiseArmsSpreadLegs', 'warning', false, language);
   }
 }
 
@@ -491,6 +475,8 @@ function getJumpingJackPose(leftWrist, rightWrist, leftShoulder, rightShoulder, 
  * egzersizin ham açı değerlerini döndürür. WorkoutScreen'deki debug
  * paneli bunu gösteriyor, böylece "çalışmıyor" yerine gerçek sayılarla
  * eşik değerlerini (threshold) ayarlayabiliyoruz.
+ * NOT: Bu panel sadece geliştirici/debug amaçlı olduğu için etiketleri
+ * ("body angle" vb.) bilinçli olarak çevrilmedi.
  */
 export function getDebugAngles(exerciseId, keypoints) {
   try {
@@ -544,6 +530,9 @@ export function getDebugAngles(exerciseId, keypoints) {
  * engelliyoruz - aksi halde saniyede onlarca kez tetiklenip hem sayaç
  * çılgına dönüyor hem de her tetiklemede çağrılan sesli geri bildirim
  * (speechSynthesis.cancel()+speak() art arda) sekmeyi dondurabiliyor.
+ *
+ * NOT: Bu fonksiyon herhangi bir metin döndürmüyor (sadece repCompleted/
+ * newState), bu yüzden dil parametresine ihtiyacı yok - DEĞİŞMEDİ.
  */
 const MIN_REP_INTERVAL_MS = 400;
 

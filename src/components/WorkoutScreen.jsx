@@ -7,14 +7,13 @@ import { calculateCalories, estimateDuration } from '../utils/calorieCalculator'
 import { saveWorkoutRecord } from '../services/storageService';// Workout kaydını kaydetmek için fonksiyonu import etme
 import WorkoutCompleteModal from './WorkoutCompleteModal';// Antrenman tamamlandığında gösterilecek modal bileşenini import etme
 import { useLanguage } from '../context/LanguageContext';// YENİ: Türkçe dil desteği
+import { getLocalDateString } from '../utils/dateUtils';// YENİ: UTC yerine yerel saate göre gün
 
-// NOT (ÖNEMLİ BİLİNEN EKSİK): analyzeExerciseForm() analizinin döndürdüğü
-// analysis.feedback / analysis.speech metinleri (ör. "Lower your hips",
-// "Great form!") exerciseAnalyzer.js dosyasından geliyor. O dosya bu
-// oturumda paylaşılmadığı için GERÇEK ZAMANLI form geri bildirimi hâlâ
-// İngilizce - sadece bu ekranın kendi sabit metinleri (butonlar, durum
-// mesajları, motivasyon cümleleri) çevrildi. exerciseAnalyzer.js paylaşılınca
-// aynı yöntemle (t() + translations.js'e yeni anahtarlar) tamamlanabilir.
+// NOT (GÜNCELLEME): exerciseAnalyzer.js artık dil desteğine sahip - bu
+// ekranın kendi metinleri VE gerçek zamanlı form geri bildirimi
+// (analysis.feedback / analysis.speech) ikisi de seçili dile göre
+// çevriliyor. WorkoutScreen sadece `language`'ı analyzeExerciseForm()'a
+// parametre olarak geçiriyor.
 export default function WorkoutScreen({ exercise, userProfile, onExit }) {// WorkoutScreen bileşeni, seçilen egzersiz için kamera ve AI destekli bir antrenman deneyimi sunar. Kullanıcının formunu analiz eder, geri bildirim verir ve antrenman verilerini kaydeder.
   const { t, language } = useLanguage();
   const [isPlaying, setIsPlaying] = useState(false);// Antrenmanın oynatılıp oynatılmadığını kontrol eder
@@ -52,7 +51,7 @@ export default function WorkoutScreen({ exercise, userProfile, onExit }) {// Wor
       }, 1000);// Her 1000 milisaniyede (1 saniye) çalışır
     }
     return () => clearInterval(interval);// Bileşen unmount olduğunda veya isPlaying/exercise.type değiştiğinde zamanlayıcıyı temizler
-  }, [isPlaying, exercise.type, audioEnabled]);// isPlaying, exercise.type veya audioEnabled değiştiğinde bu efekti yeniden çalıştırır
+  }, [isPlaying, exercise.type, audioEnabled, language]);// isPlaying, exercise.type, audioEnabled veya language değiştiğinde bu efekti yeniden çalıştırır
   
   useEffect(() => {
     async function setupDetector() {// Pose tespit cihazını başlatır ve hazır olduğunda kullanıcıya geri bildirim verir
@@ -84,10 +83,8 @@ export default function WorkoutScreen({ exercise, userProfile, onExit }) {// Wor
         const keypoints = poses[0].keypoints;// İlk pozun anahtar noktalarını alır
         drawSkeleton(poses, canvasRef.current, videoRef.current);// İskeleti video üzerine çizer
         
-        const analysis = analyzeExerciseForm(exercise.id, keypoints, userProfile.fitnessLevel);// Egzersiz formunu analiz eder
-        // NOT: analysis.feedback şu an İngilizce (exerciseAnalyzer.js henüz
-        // çevrilmedi) - bkz. dosya başındaki not.
-        setFeedback(analysis.feedback);// Kullanıcıya geri bildirim mesajını günceller (ekranda gösterilen TAM metin - değişmedi)
+        const analysis = analyzeExerciseForm(exercise.id, keypoints, userProfile.fitnessLevel, language);// Egzersiz formunu (seçili dile göre) analiz eder
+        setFeedback(analysis.feedback);// Kullanıcıya geri bildirim mesajını günceller (ekranda gösterilen TAM metin - artık seçili dile göre)
         setFeedbackType(analysis.type);// Geri bildirim türünü günceller
 
         if (showDebug) {// Debug modu açıksa ham açı değerlerini hesaplar
@@ -101,7 +98,7 @@ export default function WorkoutScreen({ exercise, userProfile, onExit }) {// Wor
             // uzun açıklama (analysis.feedback) hâlâ görsel olarak gösteriliyor,
             // sadece sesli okuma kısaltıldı (kullanıcı geri bildirimi:
             // "İngilizce sesli uyarı çok uzun ve kulak tırmalayıcı"). Bu metin
-            // hâlâ İngilizce (exerciseAnalyzer.js'ten geliyor).
+            // artık seçili dile göre çevriliyor (exerciseAnalyzer.js).
             speakFeedback(analysis.speech || analysis.feedback);
             lastSpeechTime.current = now;
           }
@@ -144,7 +141,7 @@ export default function WorkoutScreen({ exercise, userProfile, onExit }) {// Wor
         cancelAnimationFrame(animationFrameRef.current);// Bileşen unmount olduğunda veya bağımlılıklar değiştiğinde animasyon karelerini iptal eder
       }
     };
-  }, [isPlaying, cameraReady, poseDetectorReady, exercise.id, exercise.type, repState, audioEnabled, timer, counter, showDebug]);// Antrenman oynatılıyorsa, kamera ve pose tespit cihazı hazırsa, her animasyon karesinde poz tespiti yapar, form analizi gerçekleştirir, geri bildirim verir ve tekrarları sayar
+  }, [isPlaying, cameraReady, poseDetectorReady, exercise.id, exercise.type, repState, audioEnabled, timer, counter, showDebug, language]);// Antrenman oynatılıyorsa, kamera ve pose tespit cihazı hazırsa, her animasyon karesinde poz tespiti yapar, form analizi gerçekleştirir, geri bildirim verir ve tekrarları sayar (language eklendi: kullanıcı antrenman sırasında dil değiştirirse geri bildirimler de anında değişsin diye)
 
   const speakFeedback = (text) => {
     if (!('speechSynthesis' in window)) return;
@@ -254,7 +251,7 @@ export default function WorkoutScreen({ exercise, userProfile, onExit }) {// Wor
       duration: exercise.type === 'timed' ? timer : estimateDuration(exercise.id, counter),// Antrenman süresini belirler. Süreli egzersizlerde timer'ı, saymalı egzersizlerde tahmini süreyi kullanır
       reps: exercise.type === 'reps' ? counter : 0,
       calories: calculatedCalories,
-      date: new Date().toISOString().split('T')[0]// Antrenman tarihini YYYY-MM-DD formatında kaydeder
+      date: getLocalDateString()// Antrenman tarihini (yerel saate göre) YYYY-MM-DD formatında kaydeder
     };
     
     await saveWorkoutRecord(workoutData);

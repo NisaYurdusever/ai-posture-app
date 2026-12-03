@@ -21,6 +21,17 @@ import {
   getDocs,
   serverTimestamp
 } from 'firebase/firestore';
+import { getLocalDateString } from '../utils/dateUtils';// YENİ: UTC yerine yerel saate göre gün
+
+// YENİ: Döngü günü yazılırken referans tarihini (lastCycleUpdate) de bugünün
+// YEREL tarihiyle damgalar. Böylece kullanıcı Settings'ten günü elle
+// değiştirdiğinde (ya da ProfileSetup'ta ilk kez girdiğinde) otomatik
+// ilerletme eski bir tarihten saymaya devam edip günü ileri atlatmaz.
+function withCycleStamp(data) {
+  return data && data.cycleDay
+    ? { ...data, lastCycleUpdate: getLocalDateString() }
+    : data;
+}
 
 function requireUid() {
   const uid = auth.currentUser?.uid;
@@ -207,7 +218,7 @@ export async function saveUserProfile(profile) {
     const uid = requireUid();
     await setDoc(
       doc(db, 'users', uid),
-      { ...profile, updatedAt: serverTimestamp() },
+      { ...withCycleStamp(profile), updatedAt: serverTimestamp() },
       { merge: true }
     );
     console.log('✅ Profile saved:', profile);
@@ -248,14 +259,14 @@ export async function loadUserProfile() {
 }
 
 function updateCycleDayIfNeeded(profile) {
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalDateString();
 
   let lastUpdate = profile.lastCycleUpdate;
   if (!lastUpdate && profile.createdAt) {
     const createdDate = profile.createdAt.toDate
       ? profile.createdAt.toDate()
       : new Date(profile.createdAt);
-    lastUpdate = createdDate.toISOString().split('T')[0];
+    lastUpdate = getLocalDateString(createdDate);
   }
 
   if (!lastUpdate) {
@@ -283,7 +294,7 @@ export async function updateUserProfile(updates) {
     const uid = requireUid();
     await setDoc(
       doc(db, 'users', uid),
-      { ...updates, lastUpdated: serverTimestamp() },
+      { ...withCycleStamp(updates), lastUpdated: serverTimestamp() },
       { merge: true }
     );
     console.log('✅ Profile updated:', updates);
@@ -300,12 +311,15 @@ async function fetchWorkoutHistory(uid) {
   const snap = await getDocs(q);
   return snap.docs.map((d) => {
     const data = d.data();
+    const tsDate = data.timestamp?.toDate ? data.timestamp.toDate() : new Date();
     return {
       id: d.id,
       ...data,
-      timestamp: data.timestamp?.toDate
-        ? data.timestamp.toDate().toISOString()
-        : new Date().toISOString()
+      timestamp: tsDate.toISOString(),
+      // YENİ: antrenmanın kullanıcının YEREL saatine göre günü (YYYY-MM-DD).
+      // ProgressChart / waterCalculator / calorieCalculator gün gruplamasını
+      // timestamp.split('T')[0] (UTC) yerine bununla yapıyor.
+      localDate: getLocalDateString(tsDate)
     };
   });
 }
@@ -314,17 +328,17 @@ function calculateStreakFromHistory(history) {
   if (history.length === 0) return 0;
 
   const workoutDays = [
-    ...new Set(history.map((w) => new Date(w.timestamp).toISOString().split('T')[0]))
+    ...new Set(history.map((w) => getLocalDateString(new Date(w.timestamp))))
   ]
     .sort()
     .reverse();
 
   if (workoutDays.length === 0) return 0;
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalDateString();
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayStr = yesterday.toISOString().split('T')[0];
+  const yesterdayStr = getLocalDateString(yesterday);
 
   if (workoutDays[0] !== today && workoutDays[0] !== yesterdayStr) {
     return 0;
@@ -374,7 +388,7 @@ export async function saveWorkoutRecord(workout) {
         totalCalories: (prev.totalCalories || 0) + (workout.calories || 0),
         weeklyWorkouts,
         streak,
-        lastWorkout: new Date().toISOString().split('T')[0]
+        lastWorkout: getLocalDateString()
       },
       { merge: true }
     );
@@ -523,7 +537,7 @@ export async function loadProgramProgress() {
  * mantığıyla birebir aynı desen.
  */
 function getTodayId() {
-  return new Date().toISOString().split('T')[0];
+  return getLocalDateString();
 }
 
 export async function loadWaterLog() {

@@ -21,7 +21,7 @@ export default function AIChatbot({ userProfile }) {
     ? getPhaseInfo(userProfile.cycleDay) 
     : null;
 
-  const suggestedQuestions = getSuggestedQuestions(userProfile, phaseInfo);// Kullanıcı profiline ve döngü bilgisine göre önerilen soruları alır
+  const suggestedQuestions = getSuggestedQuestions(userProfile, phaseInfo, language);// Kullanıcı profiline, döngü bilgisine ve seçili dile göre önerilen soruları alır
 
   // Mesajları scroll et
   const scrollToBottom = () => {
@@ -76,7 +76,7 @@ export default function AIChatbot({ userProfile }) {
     setIsLoading(true);
 
     try {
-      const response = await sendMessageToGemini(message, userProfile, phaseInfo);// API'den yanıt alır
+      const response = await sendMessageToGemini(message, userProfile, phaseInfo, language);// API'den (seçili dile göre) yanıt alır
       
       const assistantMessage = {
         role: 'assistant',

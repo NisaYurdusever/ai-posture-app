@@ -8,6 +8,8 @@
  * gösteriliyor - burada silinmemeli.
  */
 
+import { getLocalDateString } from './dateUtils';// YENİ: UTC yerine yerel saate göre gün
+
 /**
  * Kilo/boy/yaş/cinsiyete göre genel bir günlük taban (ml) hesaplar.
  * Referans: yetişkinler için sıkça kullanılan ~33ml/kg kaba kuralı
@@ -47,10 +49,13 @@ export function calculateBaseWaterML({ weight, height, age, gender }) {
  * Kaba kural: ~30 dakika orta/yüksek yoğunluklu egzersiz için +400ml.
  */
 export function getExerciseWaterBonusML(workoutHistory = []) {
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalDateString();
   const todaysWorkouts = workoutHistory.filter(w => {
     const ts = w.timestamp || w.date || '';
-    return typeof ts === 'string' && ts.startsWith(today);
+    // localDate (storageService'ten, yerel saate göre) varsa onu kullan,
+    // yoksa eski kayıtlar için timestamp'in tarih kısmına düş.
+    const day = w.localDate || (typeof ts === 'string' ? ts.split('T')[0] : '');
+    return day === today;
   });
   const totalSeconds = todaysWorkouts.reduce((sum, w) => sum + (w.duration || 0), 0);
   const totalMinutes = totalSeconds / 60;

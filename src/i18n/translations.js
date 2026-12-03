@@ -253,6 +253,121 @@ export const translations = {
       reset: 'Reset',
       finishSave: 'Finish & Save',
       motivational: ['Amazing!', 'Super!', 'Keep Going!', 'Excellent form!', 'Great job!']
+    },
+    // YENİ: exerciseAnalyzer.js için mesaj kataloğu. Bu dosya bir React
+    // bileşeni değil (hook kullanamıyor), bu yüzden WorkoutScreen.jsx
+    // seçili dili (language) parametre olarak analyzeExerciseForm() /
+    // detectRepCompletion()'a geçiyor ve exerciseAnalyzer.js bu sözlükten
+    // doğrudan okuyor (translations.js'i import ederek).
+    exerciseFeedback: {
+      common: {
+        stayInFrameFeedback: 'Your whole body should be visible',
+        stayInFrameSpeech: 'Stay in frame',
+        showArmFeedback: 'Your whole arm should be visible',
+        showArmSpeech: 'Show your arm',
+        checkFormFeedback: 'Check your form',
+        checkFormSpeech: 'Check your form'
+      },
+      plank: {
+        hipsHighFeedback: 'Your hips are too high! Engage your core and lower your hips',
+        hipsHighSpeech: 'Lower your hips',
+        hipsLowFeedback: 'Your back is too low! Tighten your core and lift your hips',
+        hipsLowSpeech: 'Lift your hips',
+        neckTenseFeedback: 'Your neck is too tense! Lower your head, keep your neck neutral',
+        neckTenseSpeech: 'Relax your neck',
+        headLowFeedback: 'Your head is too low! Lift it a bit, keep your spine straight',
+        headLowSpeech: 'Lift your head',
+        getIntoPositionFeedback: 'Get into the plank position! Keep your body straight from head to heels',
+        getIntoPositionSpeech: 'Straighten your body',
+        hipsDeviatedFeedback: 'Your hips are slightly deviated! Keep your body straight',
+        hipsDeviatedSpeech: 'Straighten your hips',
+        greatFeedback: 'Great plank form! Keep it up!',
+        greatSpeech: 'Great form!'
+      },
+      squat: {
+        kneeOverToeFeedback: 'Knees are going over the toes',
+        kneeOverToeSpeech: 'Knees past your toes',
+        greatFeedback: 'Great squat! Knees and back are perfect',
+        greatSpeech: 'Great squat!',
+        keepBackStraightFeedback: 'Keep your back straight',
+        keepBackStraightSpeech: 'Straighten your back',
+        goDeeperFeedback: 'Go deeper (90 degrees)',
+        goDeeperSpeech: 'Go deeper',
+        getIntoPositionFeedback: 'Get into the squat position',
+        getIntoPositionSpeech: 'Get ready to squat',
+        tooDeepFeedback: 'You are too deep! Be careful with your knees',
+        tooDeepSpeech: 'Careful, too deep'
+      },
+      bicepCurl: {
+        elbowMovingFeedback: 'Your elbow is moving back! Keep it stable',
+        elbowMovingSpeech: 'Keep your elbow still',
+        greatFeedback: 'Great curl! Keep it up',
+        greatSpeech: 'Great curl!',
+        nowLiftUpFeedback: 'Good! Now lift it up',
+        nowLiftUpSpeech: 'Now curl up',
+        keepGoingFeedback: 'Keep going, squeeze the muscles',
+        keepGoingSpeech: 'Keep curling',
+        lowerSlowlyFeedback: 'Slowly lower it down',
+        lowerSlowlySpeech: 'Lower slowly'
+      },
+      pushUp: {
+        bodyLineFeedback: "Keep your body in a straight line, don't let your hips sag or pike up",
+        bodyLineSpeech: 'Keep your body straight',
+        greatDepthFeedback: 'Great depth! Now push back up',
+        greatDepthSpeech: 'Great depth!',
+        goodExtensionFeedback: 'Good extension! Lower back down with control',
+        goodExtensionSpeech: 'Lower with control',
+        keepGoingFeedback: 'Keep going, control the movement',
+        keepGoingSpeech: 'Keep going'
+      },
+      lunge: {
+        kneeOverToeFeedback: 'Your front knee is going past your toes',
+        kneeOverToeSpeech: 'Knee past your toes',
+        greatFeedback: 'Great lunge! Nice depth and upright torso',
+        greatSpeech: 'Great lunge!',
+        stayUprightFeedback: 'Keep your torso upright',
+        stayUprightSpeech: 'Stay upright',
+        lowerMoreFeedback: 'Lower down a bit more (aim for 90 degrees)',
+        lowerMoreSpeech: 'Lower a bit more',
+        getIntoPositionFeedback: 'Get into the lunge position',
+        getIntoPositionSpeech: 'Get ready to lunge',
+        tooDeepFeedback: "You're too deep! Ease up slightly",
+        tooDeepSpeech: 'Ease up a bit'
+      },
+      shoulderPress: {
+        greatOverheadFeedback: 'Great! Fully extended overhead',
+        greatOverheadSpeech: 'Great extension!',
+        fullyOverheadFeedback: 'Press the weight fully overhead, arms straight above your shoulders',
+        fullyOverheadSpeech: 'Press fully overhead',
+        keepPressingFeedback: 'Pressing up, keep going',
+        keepPressingSpeech: 'Keep pressing',
+        startPositionFeedback: 'Start position - elbows at shoulder height',
+        startPositionSpeech: 'Get ready'
+      },
+      sitUp: {
+        greatCrunchFeedback: 'Great crunch! Now lower back down with control',
+        greatCrunchSpeech: 'Great crunch!',
+        keepCurlingFeedback: 'Keep curling up',
+        keepCurlingSpeech: 'Keep curling up',
+        useAbsFeedback: 'Curl up using your abs, not your neck',
+        useAbsSpeech: 'Use your abs'
+      },
+      gluteBridge: {
+        greatFeedback: 'Great bridge! Squeeze your glutes at the top',
+        greatSpeech: 'Great bridge!',
+        liftHigherFeedback: 'Lift your hips a bit higher',
+        liftHigherSpeech: 'Lift a bit higher',
+        pushThroughHeelsFeedback: 'Push through your heels and lift your hips',
+        pushThroughHeelsSpeech: 'Push through your heels'
+      },
+      jumpingJack: {
+        greatFeedback: 'Great! Arms up, legs apart',
+        greatSpeech: 'Great!',
+        readyFeedback: 'Ready position',
+        readySpeech: 'Ready position',
+        raiseArmsSpreadLegsFeedback: 'Fully raise your arms overhead and spread your legs together with the jump',
+        raiseArmsSpreadLegsSpeech: 'Arms up, legs apart'
+      }
     }
   },
 
@@ -491,6 +606,116 @@ export const translations = {
       reset: 'Sıfırla',
       finishSave: 'Bitir ve Kaydet',
       motivational: ['Harika!', 'Süper!', 'Devam et!', 'Mükemmel form!', 'Aferin!']
+    },
+    exerciseFeedback: {
+      common: {
+        stayInFrameFeedback: 'Tüm vücudun görünür olmalı',
+        stayInFrameSpeech: 'Kadraj içinde kal',
+        showArmFeedback: 'Kolunun tamamı görünür olmalı',
+        showArmSpeech: 'Kolunu göster',
+        checkFormFeedback: 'Formunu kontrol et',
+        checkFormSpeech: 'Formunu kontrol et'
+      },
+      plank: {
+        hipsHighFeedback: 'Kalçan çok yüksek! Karnını sık ve kalçanı indir',
+        hipsHighSpeech: 'Kalçanı indir',
+        hipsLowFeedback: 'Sırtın çok alçak! Karnını sıkılaştır ve kalçanı kaldır',
+        hipsLowSpeech: 'Kalçanı kaldır',
+        neckTenseFeedback: 'Boynun çok gergin! Başını indir, boynunu nötr tut',
+        neckTenseSpeech: 'Boynunu gevşet',
+        headLowFeedback: 'Başın çok alçak! Biraz kaldır, omurgan düz kalsın',
+        headLowSpeech: 'Başını kaldır',
+        getIntoPositionFeedback: 'Plank pozisyonuna geç! Vücudunu baştan topuğa düz tut',
+        getIntoPositionSpeech: 'Vücudunu düzleştir',
+        hipsDeviatedFeedback: 'Kalçan hafif kaymış! Vücudunu düz tut',
+        hipsDeviatedSpeech: 'Kalçanı düzleştir',
+        greatFeedback: 'Harika plank formu! Böyle devam et!',
+        greatSpeech: 'Harika form!'
+      },
+      squat: {
+        kneeOverToeFeedback: 'Dizlerin parmak uçlarını geçiyor',
+        kneeOverToeSpeech: 'Dizlerin parmak ucunu geçiyor',
+        greatFeedback: 'Harika squat! Dizler ve sırt mükemmel',
+        greatSpeech: 'Harika squat!',
+        keepBackStraightFeedback: 'Sırtını düz tut',
+        keepBackStraightSpeech: 'Sırtını düzleştir',
+        goDeeperFeedback: 'Daha derine in (90 derece)',
+        goDeeperSpeech: 'Daha derine in',
+        getIntoPositionFeedback: 'Squat pozisyonuna geç',
+        getIntoPositionSpeech: 'Squat için hazırlan',
+        tooDeepFeedback: 'Çok derine indin! Dizlerine dikkat et',
+        tooDeepSpeech: 'Dikkat, çok derin'
+      },
+      bicepCurl: {
+        elbowMovingFeedback: 'Dirseğin geriye kayıyor! Sabit tut',
+        elbowMovingSpeech: 'Dirseğini sabit tut',
+        greatFeedback: 'Harika kıvırma! Böyle devam et',
+        greatSpeech: 'Harika kıvırma!',
+        nowLiftUpFeedback: 'Güzel! Şimdi yukarı kaldır',
+        nowLiftUpSpeech: 'Şimdi kıvır',
+        keepGoingFeedback: 'Devam et, kasları sık',
+        keepGoingSpeech: 'Kıvırmaya devam et',
+        lowerSlowlyFeedback: 'Yavaşça indir',
+        lowerSlowlySpeech: 'Yavaşça indir'
+      },
+      pushUp: {
+        bodyLineFeedback: 'Vücudunu düz bir hatta tut, kalçan çökmesin ya da yükselmesin',
+        bodyLineSpeech: 'Vücudunu düz tut',
+        greatDepthFeedback: 'Harika derinlik! Şimdi geri it',
+        greatDepthSpeech: 'Harika derinlik!',
+        goodExtensionFeedback: 'Güzel açılım! Kontrollü şekilde in',
+        goodExtensionSpeech: 'Kontrollü in',
+        keepGoingFeedback: 'Devam et, hareketi kontrol et',
+        keepGoingSpeech: 'Devam et'
+      },
+      lunge: {
+        kneeOverToeFeedback: 'Ön dizin parmak ucunu geçiyor',
+        kneeOverToeSpeech: 'Diz parmak ucunu geçiyor',
+        greatFeedback: 'Harika lunge! Güzel derinlik ve dik gövde',
+        greatSpeech: 'Harika lunge!',
+        stayUprightFeedback: 'Gövdeni dik tut',
+        stayUprightSpeech: 'Dik dur',
+        lowerMoreFeedback: 'Biraz daha in (90 dereceyi hedefle)',
+        lowerMoreSpeech: 'Biraz daha in',
+        getIntoPositionFeedback: 'Lunge pozisyonuna geç',
+        getIntoPositionSpeech: 'Lunge için hazırlan',
+        tooDeepFeedback: 'Çok derine indin! Biraz gevşet',
+        tooDeepSpeech: 'Biraz gevşet'
+      },
+      shoulderPress: {
+        greatOverheadFeedback: 'Harika! Tam olarak yukarı açıldı',
+        greatOverheadSpeech: 'Harika açılım!',
+        fullyOverheadFeedback: 'Ağırlığı tam olarak yukarı it, kollar omuzların üstünde düz olsun',
+        fullyOverheadSpeech: 'Tam yukarı it',
+        keepPressingFeedback: 'Yukarı itiyorsun, devam et',
+        keepPressingSpeech: 'İtmeye devam et',
+        startPositionFeedback: 'Başlangıç pozisyonu - dirsekler omuz hizasında',
+        startPositionSpeech: 'Hazırlan'
+      },
+      sitUp: {
+        greatCrunchFeedback: 'Harika mekik! Şimdi kontrollü şekilde in',
+        greatCrunchSpeech: 'Harika mekik!',
+        keepCurlingFeedback: 'Kıvrılmaya devam et',
+        keepCurlingSpeech: 'Kıvrılmaya devam et',
+        useAbsFeedback: 'Boynunu değil karnını kullanarak kıvrıl',
+        useAbsSpeech: 'Karnını kullan'
+      },
+      gluteBridge: {
+        greatFeedback: 'Harika köprü! Yukarıda kalçanı sık',
+        greatSpeech: 'Harika köprü!',
+        liftHigherFeedback: 'Kalçanı biraz daha kaldır',
+        liftHigherSpeech: 'Biraz daha kaldır',
+        pushThroughHeelsFeedback: 'Topuklarından it ve kalçanı kaldır',
+        pushThroughHeelsSpeech: 'Topuklarından it'
+      },
+      jumpingJack: {
+        greatFeedback: 'Harika! Kollar yukarıda, bacaklar açık',
+        greatSpeech: 'Harika!',
+        readyFeedback: 'Hazır pozisyon',
+        readySpeech: 'Hazır pozisyon',
+        raiseArmsSpreadLegsFeedback: 'Kollarını tam olarak yukarı kaldır ve zıplarken bacaklarını aç',
+        raiseArmsSpreadLegsSpeech: 'Kollar yukarı, bacaklar açık'
+      }
     }
   }
 };

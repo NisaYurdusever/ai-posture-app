@@ -12,6 +12,7 @@ import {
   Filler// Dolgu modülünü import ettik
 } from 'chart.js';// Chart.js'in farklı bileşenlerini import ettik
 import { useLanguage } from '../context/LanguageContext';// YENİ: Türkçe dil desteği
+import { getLocalDateString } from '../utils/dateUtils';// YENİ: UTC yerine yerel saate göre gün
 
 // Chart.js'i kaydet
 ChartJS.register(
@@ -41,7 +42,7 @@ export default function ProgressChart({ workoutHistory }) {//son 7 günün antre
       date.setDate(date.getDate() - i);
       const dayKey = dayKeys[date.getDay()];
       days.push({
-        date: date.toISOString().split('T')[0],
+        date: getLocalDateString(date),
         dayKey,
         dayName: t(`progressChart.days.${dayKey}`),
         workouts: 0,
@@ -58,7 +59,7 @@ export default function ProgressChart({ workoutHistory }) {//son 7 günün antre
     
     // Workout history'den verileri ekle
     workoutHistory.forEach(workout => {
-      const workoutDate = workout.timestamp?.split('T')[0] || workout.date;
+      const workoutDate = workout.localDate || workout.timestamp?.split('T')[0] || workout.date;
       const dayIndex = days.findIndex(d => d.date === workoutDate);
       
       if (dayIndex !== -1) {// Eğer antrenman tarihi son 7 gün içinde ise, ilgili güne verileri ekle

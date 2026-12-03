@@ -3,6 +3,8 @@
  * MET (Metabolic Equivalent of Task) değerleri kullanılarak kalori hesaplanır
  */
 
+import { getLocalDateString } from './dateUtils';// YENİ: UTC yerine yerel saate göre gün
+
 /**
  * MET değerleri (her egzersiz için)
  */
@@ -167,10 +169,10 @@ export function getWeeklyCalorieTrend(workouts) {
   for (let i = 6; i >= 0; i--) {
     const date = new Date(today);
     date.setDate(date.getDate() - i);
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = getLocalDateString(date);
     
     const dayWorkouts = workouts.filter(w => 
-      w.timestamp && w.timestamp.startsWith(dateStr)
+      (w.localDate || (w.timestamp || '').split('T')[0]) === dateStr
     );
     
     const totalCalories = dayWorkouts.reduce((sum, w) => sum + (w.calories || 0), 0);
